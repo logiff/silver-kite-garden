@@ -52,7 +52,7 @@ $('open').onclick=async()=>{try{
   room=data.secret;window.vapidPublicKey=data.vapidPublicKey;
   const km=await crypto.subtle.digest('SHA-256',encoder.encode('kite-v2-key:'+room));key=await crypto.subtle.importKey('raw',km,'AES-GCM',false,['encrypt','decrypt']);
   oldest=0;newest=0;hasOlder=false;unavailable=false;$('messages').replaceChildren();$('code').value='';$('gate').classList.add('hidden');$('chat').classList.remove('hidden');$('leave').classList.remove('hidden');
-  await loadPage();viewTimer=setInterval(()=>loadPage(),15000);
+  await loadPage();viewTimer=setInterval(()=>{if(document.visibilityState==='visible')loadPage()},15000);
 }catch(e){$('status').textContent=e.message}};
 $('older').onclick=async()=>{if(!hasOlder||!oldest)return;$('older').disabled=true;await loadPage('older');$('older').disabled=false};
 $('send').onclick=async()=>{
@@ -66,5 +66,6 @@ $('send').onclick=async()=>{
 };
 $('notifications').onclick=async()=>{try{if(!('serviceWorker' in navigator)||!('PushManager' in window))throw Error('On iPhone, add this site to your Home Screen and open it from there first.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Notification permission was not granted.');const registration=await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;let sub=await registration.pushManager.getSubscription();if(!sub){const k=window.vapidPublicKey.replaceAll('-','+').replaceAll('_','/');sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(k+'='.repeat((4-k.length%4)%4))})}await readResponse(await fetch(API+'/v2/subscribe',{method:'POST',headers:{'Content-Type':'application/json','X-Room-Token':room},body:JSON.stringify({sender,subscription:sub.toJSON()})}));$('chat-status').textContent='Notifications enabled on this device.'}catch(e){$('chat-status').textContent=e.message}};
 $('leave').onclick=()=>{clearInterval(viewTimer);key=null;room=null;oldest=0;newest=0;hasOlder=false;unavailable=false;$('messages').replaceChildren();$('draft').value='';$('availability').textContent='';$('older').classList.add('hidden');$('chat').classList.add('hidden');$('leave').classList.add('hidden');$('gate').classList.remove('hidden');$('status').textContent='Conversation locked.'};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&room)loadPage()});
 
 </script></body></html>
